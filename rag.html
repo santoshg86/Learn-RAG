@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG Simulator — Interactive Learning Lab</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    :root {
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --text: #172033;
+        --muted: #697386;
+        --border: #e5e9f2;
+        --primary: #635bff;
+        --primary-light: #eeecff;
+        --green: #16a34a;
+        --green-light: #eaf8ef;
+        --orange: #ea580c;
+        --orange-light: #fff1e8;
+        --blue: #2563eb;
+        --blue-light: #eaf2ff;
+        --red: #dc2626;
+        --shadow: 0 10px 30px rgba(31, 41, 55, .07);
+    }
+
+    body {
+        margin: 0;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system,
+                     BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+    }
+
+    .app {
+        min-height: 100vh;
+    }
+
+    /* HEADER */
+
+    header {
+        background: #111827;
+        color: white;
+        padding: 28px 40px;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        box-shadow: 0 4px 20px rgba(0,0,0,.15);
+    }
+
+    .header-inner {
+        max-width: 1450px;
+        margin: auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 30px;
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .logo {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #7c3aed, #4f46e5);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 20px;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 22px;
+    }
+
+    .subtitle {
+        margin-top: 4px;
+        color: #9ca3af;
+        font-size: 13px;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    button {
+        border: 0;
+        cursor: pointer;
+        font: inherit;
+    }
+
+    .btn {
+        padding: 10px 16px;
+        border-radius: 9px;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #374151;
+        color: white;
+    }
+
+    /* MAIN */
+
+    main {
+        max-width: 1450px;
+        margin: auto;
+        padding: 35px 40px 70px;
+    }
+
+    .intro {
+        margin-bottom: 30px;
+    }
+
+    .intro h2 {
+        font-size: 28px;
+        margin: 0 0 8px;
+    }
+
+    .intro p {
+        color: var(--muted);
+        margin: 0;
+        max-width: 850px;
+        line-height: 1.6;
+    }
+
+    /* PIPELINE */
+
+    .pipeline {
+        display: grid;
+        grid-template-columns: repeat(10, minmax(100px, 1fr));
+        gap: 8px;
+        margin-bottom: 35px;
+    }
+
+    .pipeline-step {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 13px 8px;
+        text-align: center;
+        position: relative;
+        cursor: pointer;
+        transition: .25s;
+    }
+
+    .pipeline-step:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow);
+    }
+
+    .pipeline-step.active {
+        border-color: var(--primary);
+        background: var(--primary-light);
+    }
+
+    .step-number {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #eef0f5;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 7px;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .pipeline-step.active .step-number {
+        background: var(--primary);
+        color: white;
+    }
+
+    .step-icon {
+        font-size: 20px;
+    }
+
+    .step-label {
+        font-size: 11px;
+        font-weight: 700;
+        margin-top: 5px;
+    }
+
+    /* SIMULATOR */
+
+    .workspace {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 25px;
+    }
+
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+    }
+
+    .card-header {
+        padding: 20px 22px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .card-body {
+        padding: 22px;
+    }
+
+    /* DOCUMENTS */
+
+    .document {
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+    .document:hover {
+        border-color: var(--primary);
+    }
+
+    .document-title {
+        font-weight: 700;
+        font-size: 13px;
+    }
+
+    .document-meta {
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 4px;
+    }
+
+    .doc-content {
+        display: none;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--muted);
+    }
+
+    .document.open .doc-content {
+        display: block;
+    }
+
+    /* RIGHT AREA */
+
+    .query-box {
+        background: linear-gradient(135deg, #fafaff, #f5f7ff);
+        border: 1px solid #ddd9ff;
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .query-label {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--primary);
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        margin-bottom: 9px;
+    }
+
+    .query-row {
+        display: flex;
+        gap: 10px;
+    }
+
+    .query-input {
+        flex: 1;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 13px;
+        font-size: 14px;
+        outline: none;
+        background: white;
+    }
+
+    .query-input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99,91,255,.1);
+    }
+
+    /* STEP PANEL */
+
+    .step-panel {
+        display: none;
+    }
+
+    .step-panel.active {
+        display: block;
+    }
+
+    .explanation {
+        background: #f8fafc;
+        border-left: 4px solid var(--primary);
+        padding: 15px 17px;
+        border-radius: 0 10px 10px 0;
+        margin-bottom: 20px;
+        line-height: 1.6;
+        color: #4b5563;
+        font-size: 13px;
+    }
+
+    .visual-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+
+    .mini-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+    }
+
+    .mini-title {
+        font-size: 11px;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 800;
+        margin-bottom: 9px;
+        letter-spacing: .05em;
+    }
+
+    .chunk {
+        padding: 12px;
+        border-radius: 9px;
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        margin-bottom: 8px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .chunk.selected {
+        background: var(--green-light);
+        border-color: #86efac;
+    }
+
+    .score {
+        float: right;
+        font-weight: 800;
+        color: var(--green);
+    }
+
+    /* VECTOR */
+
+    .vector {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 10px;
+    }
+
+    .number {
+        background: #eef2ff;
+        color: #4338ca;
+        padding: 5px 8px;
+        border-radius: 5px;
+        font-size: 10px;
+        font-family: monospace;
+    }
+
+    /* RETRIEVAL */
+
+    .retrieval-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .retrieval-item {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+    }
+
+    .retrieval-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 7px;
+    }
+
+    .rank {
+        background: var(--primary-light);
+        color: var(--primary);
+        padding: 4px 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .similarity {
+        font-weight: 800;
+        color: var(--green);
+    }
+
+    /* PROMPT */
+
+    .prompt {
+        background: #111827;
+        color: #e5e7eb;
+        border-radius: 12px;
+        padding: 18px;
+        font-family: "SFMono-Regular", Consolas, monospace;
+        font-size: 12px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+    }
+
+    .prompt .highlight {
+        color: #a5b4fc;
+    }
+
+    /* RESPONSE */
+
+    .response {
+        background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+        border: 1px solid #bbf7d0;
+        border-radius: 14px;
+        padding: 20px;
+        line-height: 1.7;
+        font-size: 14px;
+    }
+
+    .response-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        font-weight: 800;
+        color: var(--green);
+        margin-bottom: 10px;
+    }
+
+    /* METRICS */
+
+    .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .metric {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 14px;
+    }
+
+    .metric-value {
+        font-size: 21px;
+        font-weight: 800;
+    }
+
+    .metric-label {
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    /* INFO BOX */
+
+    .tip {
+        margin-top: 20px;
+        padding: 14px;
+        background: var(--orange-light);
+        border: 1px solid #fed7aa;
+        border-radius: 10px;
+        font-size: 12px;
+        color: #9a3412;
+        line-height: 1.5;
+    }
+
+    /* RESPONSIVE */
+
+    @media(max-width: 1100px) {
+        .pipeline {
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .workspace {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media(max-width: 700px) {
+        header {
+            padding: 20px;
+        }
+
+        main {
+            padding: 25px 18px;
+        }
+
+        .pipeline {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .visual-grid,
+        .metrics {
+            grid-template-columns: 1fr;
+        }
+
+        .header-actions {
+            display: none;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+    <div class="header-inner">
+
+        <div class="brand">
+            <div class="logo">R</div>
+            <div>
+                <h1>RAG Simulator</h1>
+                <div class="subtitle">
+                    Retrieval-Augmented Generation • Interactive Learning Lab
+                </div>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn btn-secondary" onclick="resetSimulator()">
+                Reset
+            </button>
+            <button class="btn btn-primary" onclick="runRAG()">
+                ▶ Run RAG
+            </button>
+        </div>
+
+    </div>
+</header>
+
+<main>
+
+<div class="intro">
+    <h2>Understand RAG by seeing it happen</h2>
+    <p>
+        Explore each stage of a Retrieval-Augmented Generation pipeline.
+        This simulator uses simplified embeddings and similarity scores
+        to demonstrate what happens behind the scenes.
+    </p>
+</div>
+
+<!-- PIPELINE -->
+
+<div class="pipeline">
+
+    <div class="pipeline-step active" data-step="1" onclick="showStep(1)">
+        <div class="step-number">1</div>
+        <div class="step-icon">📄</div>
+        <div class="step-label">Documents</div>
+    </div>
+
+    <div class="pipeline-step" data-step="2" onclick="showStep(2)">
+        <div class="step-number">2</div>
+        <div class="step-icon">✂️</div>
+        <div class="step-label">Chunking</div>
+    </div>
+
+    <div class="pipeline-step" data-step="3" onclick="showStep(3)">
+        <div class="step-number">3</div>
+        <div class="step-icon">🧠</div>
+        <div class="step-label">Embeddings</div>
+    </div>
+
+    <div class="pipeline-step" data-step="4" onclick="showStep(4)">
+        <div class="step-number">4</div>
+        <div class="step-icon">🗄️</div>
+        <div class="step-label">Vector Store</div>
+    </div>
+
+    <div class="pipeline-step" data-step="5" onclick="showStep(5)">
+        <div class="step-number">5</div>
+        <div class="step-icon">❓</div>
+        <div class="step-label">Query</div>
+    </div>
+
+    <div class="pipeline-step" data-step="6" onclick="showStep(6)">
+        <div class="step-number">6</div>
+        <div class="step-icon">🔢</div>
+        <div class="step-label">Query Vector</div>
+    </div>
+
+    <div class="pipeline-step" data-step="7" onclick="showStep(7)">
+        <div class="step-number">7</div>
+        <div class="step-icon">🔎</div>
+        <div class="step-label">Retrieval</div>
+    </div>
+
+    <div class="pipeline-step" data-step="8" onclick="showStep(8)">
+        <div class="step-number">8</div>
+        <div class="step-icon">🏆</div>
+        <div class="step-label">Reranking</div>
+    </div>
+
+    <div class="pipeline-step" data-step="9" onclick="showStep(9)">
+        <div class="step-number">9</div>
+        <div class="step-icon">🧩</div>
+        <div class="step-label">Augmentation</div>
+    </div>
+
+    <div class="pipeline-step" data-step="10" onclick="showStep(10)">
+        <div class="step-number">10</div>
+        <div class="step-icon">🤖</div>
+        <div class="step-label">Generation</div>
+    </div>
+
+</div>
+
+<div class="workspace">
+
+<!-- LEFT -->
+
+<div>
+
+    <div class="card">
+
+        <div class="card-header">
+            <h3>Knowledge Base</h3>
+            <span style="font-size:11px;color:#697386;">4 documents</span>
+        </div>
+
+        <div class="card-body">
+
+            <div class="document open" onclick="toggleDocument(this)">
+                <div class="document-title">
+                    📘 Health Insurance Plan A
+                </div>
+                <div class="document-meta">
+                    Policy Document • 1,240 words
+                </div>
+                <div class="doc-content">
+                    Plan A has an annual deductible of $1,500.
+                    The member pays 20% coinsurance after the deductible.
+                    Primary care visits have a $30 copay.
+                </div>
+            </div>
+
+            <div class="document" onclick="toggleDocument(this)">
+                <div class="document-title">
+                    📗 Health Insurance Plan B
+                </div>
+                <div class="document-meta">
+                    Policy Document • 980 words
+                </div>
+                <div class="doc-content">
+                    Plan B has an annual deductible of $2,500.
+                    The member pays 10% coinsurance after the deductible.
+                    Primary care visits have a $20 copay.
+                </div>
+            </div>
+
+            <div class="document" onclick="toggleDocument(this)">
+                <div class="document-title">
+                    📙 Prescription Benefits
+                </div>
+                <div class="document-meta">
+                    Benefits Guide • 760 words
+                </div>
+                <div class="doc-content">
+                    Generic medications are covered with a $10 copay.
+                    Preferred brand medications have a $35 copay.
+                </div>
+            </div>
+
+            <div class="document" onclick="toggleDocument(this)">
+                <div class="document-title">
+                    📕 Claims Processing Guide
+                </div>
+                <div class="document-meta">
+                    Operations Guide • 1,100 words
+                </div>
+                <div class="doc-content">
+                    Claims are generally processed within 30 days.
+                    Members can appeal denied claims within 180 days.
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="tip">
+        💡 <strong>Learning tip:</strong>
+        Click a document to see the source data. Then run the RAG pipeline
+        and watch how the system finds the relevant information.
+    </div>
+
+</div>
+
+<!-- RIGHT -->
+
+<div>
+
+    <div class="query-box">
+
+        <div class="query-label">
+            User Query
+        </div>
+
+        <div class="query-row">
+            <input
+                id="queryInput"
+                class="query-input"
+                value="What is the deductible for Plan A?"
+                placeholder="Ask a question..."
+            >
+
+            <button class="btn btn-primary" onclick="runRAG()">
+                Run RAG
+            </button>
+        </div>
+
+    </div>
+
+    <div class="metrics">
+
+        <div class="metric">
+            <div class="metric-value" id="metricChunks">12</div>
+            <div class="metric-label">Chunks in Knowledge Base</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-value" id="metricRetrieved">0</div>
+            <div class="metric-label">Chunks Retrieved</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-value" id="metricSimilarity">—</div>
+            <div class="metric-label">Top Similarity</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-value">1</div>
+            <div class="metric-label">LLM Response</div>
+        </div>
+
+    </div>
+
+    <!-- STEP 1 -->
+
+    <div id="step1" class="step-panel active">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 1 — Documents</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    RAG begins with external knowledge. This could come from
+                    PDFs, websites, databases, SharePoint, APIs, manuals,
+                    policies, or other enterprise data sources.
+                </div>
+
+                <div class="visual-grid">
+
+                    <div class="mini-card">
+                        <div class="mini-title">Source</div>
+                        <strong>Health Insurance Plan A</strong>
+                        <p style="font-size:12px;color:#697386;">
+                            Annual deductible information, copays,
+                            coinsurance and other policy details.
+                        </p>
+                    </div>
+
+                    <div class="mini-card">
+                        <div class="mini-title">Why external data?</div>
+                        <p style="font-size:12px;line-height:1.6;">
+                            The LLM may not know your company's latest
+                            policies. RAG allows the system to provide
+                            current, organization-specific information.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 2 -->
+
+    <div id="step2" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 2 — Chunking</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    Large documents are divided into smaller pieces called
+                    <strong>chunks</strong>. Good chunking preserves enough
+                    context to make each chunk meaningful.
+                </div>
+
+                <div class="chunk">
+                    <strong>Chunk 1</strong><br>
+                    Plan A has an annual deductible of $1,500.
+                </div>
+
+                <div class="chunk">
+                    <strong>Chunk 2</strong><br>
+                    The member pays 20% coinsurance after the deductible.
+                </div>
+
+                <div class="chunk">
+                    <strong>Chunk 3</strong><br>
+                    Primary care visits have a $30 copay.
+                </div>
+
+                <div class="tip">
+                    Chunk size matters. Very small chunks can lose context;
+                    very large chunks can make retrieval less precise.
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 3 -->
+
+    <div id="step3" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 3 — Embeddings</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    An embedding model converts each chunk into a numerical
+                    vector representing the semantic meaning of that chunk.
+                </div>
+
+                <div class="mini-card">
+
+                    <div class="mini-title">
+                        Chunk
+                    </div>
+
+                    <div class="chunk">
+                        Plan A has an annual deductible of $1,500.
+                    </div>
+
+                    <div class="mini-title">
+                        Embedding Vector
+                    </div>
+
+                    <div class="vector">
+                        <span class="number">0.21</span>
+                        <span class="number">-0.47</span>
+                        <span class="number">0.83</span>
+                        <span class="number">0.12</span>
+                        <span class="number">-0.31</span>
+                        <span class="number">0.67</span>
+                        <span class="number">...</span>
+                    </div>
+
+                </div>
+
+                <div class="tip">
+                    ⚠️ The numbers shown here are illustrative only.
+                    Real embedding models generate vectors with hundreds
+                    or thousands of dimensions.
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 4 -->
+
+    <div id="step4" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 4 — Vector Store</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    The chunks, their embeddings and metadata are stored
+                    in a retrieval system. Examples include vector databases
+                    and search platforms with vector capabilities.
+                </div>
+
+                <div class="visual-grid">
+
+                    <div class="mini-card">
+                        <div class="mini-title">Stored Text</div>
+                        <div class="chunk">
+                            Plan A has an annual deductible of $1,500.
+                        </div>
+                    </div>
+
+                    <div class="mini-card">
+                        <div class="mini-title">Metadata</div>
+                        <div class="chunk">
+                            Document: Plan A<br>
+                            Type: Policy<br>
+                            Section: Deductible
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 5 -->
+
+    <div id="step5" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 5 — User Query</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    The user asks a natural-language question. The retrieval
+                    system must determine which knowledge-base content is
+                    relevant to that question.
+                </div>
+
+                <div class="query-box">
+                    <div class="query-label">Current Question</div>
+                    <strong id="queryDisplay">
+                        What is the deductible for Plan A?
+                    </strong>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 6 -->
+
+    <div id="step6" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 6 — Query Embedding</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    The query is converted into an embedding using the same
+                    general embedding space used for the stored chunks.
+                </div>
+
+                <div class="mini-card">
+
+                    <div class="mini-title">User Query</div>
+
+                    <div class="chunk" id="queryVectorText">
+                        What is the deductible for Plan A?
+                    </div>
+
+                    <div class="mini-title">Query Vector</div>
+
+                    <div class="vector" id="queryVector"></div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 7 -->
+
+    <div id="step7" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 7 — Retrieval</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    The query vector is compared against stored vectors.
+                    The system retrieves chunks with the highest similarity.
+                </div>
+
+                <div id="retrievalResults" class="retrieval-list">
+                    <div class="chunk">
+                        Run the RAG pipeline to see retrieval results.
+                    </div>
+                </div>
+
+                <div class="tip">
+                    🔎 In a real system this might use cosine similarity,
+                    approximate nearest-neighbor search, keyword search,
+                    hybrid search, metadata filters, or a combination.
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 8 -->
+
+    <div id="step8" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 8 — Reranking</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    Retrieval may return several potentially relevant chunks.
+                    A reranker can analyze the query and retrieved content
+                    more deeply and reorder the results.
+                </div>
+
+                <div id="rerankResults"></div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 9 -->
+
+    <div id="step9" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 9 — Augmentation</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    The retrieved chunks are placed into the prompt as
+                    <strong>context</strong>. The user's question remains
+                    part of the prompt.
+                </div>
+
+                <div class="prompt" id="augmentedPrompt"></div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STEP 10 -->
+
+    <div id="step10" class="step-panel">
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Step 10 — LLM Generation</h3>
+            </div>
+
+            <div class="card-body">
+
+                <div class="explanation">
+                    The LLM receives the user's question plus the retrieved
+                    context and generates the final response.
+                </div>
+
+                <div class="response">
+
+                    <div class="response-title">
+                        🤖 Simulated LLM Response
+                    </div>
+
+                    <div id="llmResponse">
+                        Run the RAG pipeline to generate a response.
+                    </div>
+
+                </div>
+
+                <div class="tip">
+                    💡 Important: RAG does not change the LLM's weights.
+                    It provides additional context at inference time.
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+</div>
+
+</main>
+
+</div>
+
+<script>
+
+/* =========================================================
+   SIMULATED KNOWLEDGE BASE
+========================================================= */
+
+const chunks = [
+
+    {
+        id: "CH-001",
+        document: "Plan A",
+        text: "Plan A has an annual deductible of $1,500.",
+        keywords: [
+            "plan", "a", "deductible", "annual", "1500"
+        ]
+    },
+
+    {
+        id: "CH-002",
+        document: "Plan A",
+        text: "The member pays 20% coinsurance after the deductible.",
+        keywords: [
+            "plan", "a", "coinsurance", "deductible", "20"
+        ]
+    },
+
+    {
+        id: "CH-003",
+        document: "Plan A",
+        text: "Primary care visits have a $30 copay.",
+        keywords: [
+            "plan", "a", "primary", "care", "copay", "30"
+        ]
+    },
+
+    {
+        id: "CH-004",
+        document: "Plan B",
+        text: "Plan B has an annual deductible of $2,500.",
+        keywords: [
+            "plan", "b", "deductible", "annual", "2500"
+        ]
+    },
+
+    {
+        id: "CH-005",
+        document: "Plan B",
+        text: "The member pays 10% coinsurance after the deductible.",
+        keywords: [
+            "plan", "b", "coinsurance", "deductible", "10"
+        ]
+    },
+
+    {
+        id: "CH-006",
+        document: "Plan B",
+        text: "Primary care visits have a $20 copay.",
+        keywords: [
+            "plan", "b", "primary", "care", "copay", "20"
+        ]
+    },
+
+    {
+        id: "CH-007",
+        document: "Prescription Benefits",
+        text: "Generic medications are covered with a $10 copay.",
+        keywords: [
+            "generic", "medications", "copay", "10"
+        ]
+    },
+
+    {
+        id: "CH-008",
+        document: "Prescription Benefits",
+        text: "Preferred brand medications have a $35 copay.",
+        keywords: [
+            "brand", "medications", "copay", "35"
+        ]
+    },
+
+    {
+        id: "CH-009",
+        document: "Claims",
+        text: "Claims are generally processed within 30 days.",
+        keywords: [
+            "claims", "processed", "30", "days"
+        ]
+    },
+
+    {
+        id: "CH-010",
+        document: "Claims",
+        text: "Members can appeal denied claims within 180 days.",
+        keywords: [
+            "appeal", "denied", "claims", "180", "days"
+        ]
+    },
+
+    {
+        id: "CH-011",
+        document: "Plan A",
+        text: "Plan A covers preventive care services according to the plan guidelines.",
+        keywords: [
+            "plan", "a", "preventive", "care"
+        ]
+    },
+
+    {
+        id: "CH-012",
+        document: "Plan B",
+        text: "Plan B includes preventive care coverage under the applicable guidelines.",
+        keywords: [
+            "plan", "b", "preventive", "care"
+        ]
+    }
+
+];
+
+
+/* =========================================================
+   SHOW STEP
+========================================================= */
+
+function showStep(step) {
+
+    document.querySelectorAll(".pipeline-step")
+        .forEach(el => el.classList.remove("active"));
+
+    document.querySelectorAll(".step-panel")
+        .forEach(el => el.classList.remove("active"));
+
+    const pipelineStep =
+        document.querySelector(`[data-step="${step}"]`);
+
+    const panel =
+        document.getElementById(`step${step}`);
+
+    if (pipelineStep) {
+        pipelineStep.classList.add("active");
+    }
+
+    if (panel) {
+        panel.classList.add("active");
+    }
+}
+
+
+/* =========================================================
+   DOCUMENT TOGGLE
+========================================================= */
+
+function toggleDocument(element) {
+
+    document.querySelectorAll(".document")
+        .forEach(doc => {
+
+            if (doc !== element) {
+                doc.classList.remove("open");
+            }
+
+        });
+
+    element.classList.toggle("open");
+}
+
+
+/* =========================================================
+   SIMPLE TOKENIZATION
+========================================================= */
+
+function tokenize(text) {
+
+    return text
+        .toLowerCase()
+        .replace(/[^\w\s]/g, "")
+        .split(/\s+/)
+        .filter(word => word.length > 2);
+
+}
+
+
+/* =========================================================
+   SIMULATED EMBEDDING
+=========================================================
+
+   This is NOT a real embedding model.
+
+   We create deterministic numbers from words so the UI
+   can visually demonstrate the concept.
+========================================================= */
+
+function fakeEmbedding(text) {
+
+    const words = tokenize(text);
+
+    let vector = [];
+
+    for (let i = 0; i < 8; i++) {
+
+        let value = 0;
+
+        words.forEach(word => {
+
+            for (let j = 0; j < word.length; j++) {
+                value += word.charCodeAt(j) * (i + 1);
+            }
+
+        });
+
+        value = Math.sin(value) * 0.9;
+
+        vector.push(Number(value.toFixed(3)));
+
+    }
+
+    return vector;
+}
+
+
+/* =========================================================
+   SIMILARITY
+========================================================= */
+
+function similarity(query, chunk) {
+
+    const queryWords = tokenize(query);
+
+    let matches = 0;
+
+    queryWords.forEach(word => {
+
+        if (chunk.keywords.includes(word)) {
+            matches++;
+        }
+
+    });
+
+    let score =
+        matches / Math.max(queryWords.length, 1);
+
+    /*
+       Add a tiny deterministic variation so results
+       don't always tie.
+    */
+
+    score += (chunk.id.charCodeAt(5) % 7) / 1000;
+
+    return Math.min(score, .999);
+
+}
+
+
+/* =========================================================
+   RUN RAG
+========================================================= */
+
+function runRAG() {
+
+    const query =
+        document.getElementById("queryInput").value.trim();
+
+    if (!query) {
+        alert("Please enter a question.");
+        return;
+    }
+
+    /* Update query display */
+
+    document.getElementById("queryDisplay")
+        .textContent = query;
+
+    document.getElementById("queryVectorText")
+        .textContent = query;
+
+    /* Query embedding */
+
+    const vector = fakeEmbedding(query);
+
+    document.getElementById("queryVector")
+        .innerHTML = vector
+        .map(value =>
+            `<span class="number">${value}</span>`
+        )
+        .join("");
+
+    /* Retrieval */
+
+    const results = chunks
+        .map(chunk => ({
+            ...chunk,
+            score: similarity(query, chunk)
+        }))
+        .sort((a,b) => b.score - a.score)
+        .slice(0, 5);
+
+    const topResults = results.slice(0, 3);
+
+    /* Metrics */
+
+    document.getElementById("metricRetrieved")
+        .textContent = topResults.length;
+
+    document.getElementById("metricSimilarity")
+        .textContent =
+        Math.round(topResults[0].score * 100) + "%";
+
+
+    /* Retrieval UI */
+
+    document.getElementById("retrievalResults")
+        .innerHTML = results.map((item, index) => {
+
+            return `
+                <div class="retrieval-item">
+
+                    <div class="retrieval-header">
+
+                        <span class="rank">
+                            Rank ${index + 1}
+                        </span>
+
+                        <span class="similarity">
+                            ${Math.round(item.score * 100)}%
+                        </span>
+
+                    </div>
+
+                    <strong>
+                        ${item.document}
+                    </strong>
+
+                    <div style="font-size:12px;
+                                color:#697386;
+                                margin-top:5px;">
+                        ${item.id} • ${item.text}
+                    </div>
+
+                </div>
+            `;
+
+        }).join("");
+
+
+    /* Reranking */
+
+    const reranked = [...topResults]
+        .sort((a,b) => {
+
+            /*
+               Simulate a reranker giving additional weight
+               to exact conceptual matches.
+            */
+
+            const aBonus =
+                query.toLowerCase().includes("deductible") &&
+                a.text.toLowerCase().includes("deductible")
+                ? .10 : 0;
+
+            const bBonus =
+                query.toLowerCase().includes("deductible") &&
+                b.text.toLowerCase().includes("deductible")
+                ? .10 : 0;
+
+            return (b.score + bBonus) -
+                   (a.score + aBonus);
+
+        });
+
+
+    document.getElementById("rerankResults")
+        .innerHTML = reranked.map((item, index) => {
+
+            return `
+                <div class="retrieval-item">
+
+                    <div class="retrieval-header">
+
+                        <span class="rank">
+                            Final Rank ${index + 1}
+                        </span>
+
+                        <span class="similarity">
+                            ${Math.round(item.score * 100)}%
+                        </span>
+
+                    </div>
+
+                    <strong>
+                        ${item.document}
+                    </strong>
+
+                    <div style="font-size:12px;
+                                color:#697386;
+                                margin-top:5px;">
+                        ${item.text}
+                    </div>
+
+                </div>
+            `;
+
+        }).join("");
+
+
+    /* Augmented Prompt */
+
+    const context =
+        reranked
+        .map((item, index) =>
+            `[Context ${index + 1}]
+${item.text}`
+        )
+        .join("\n\n");
+
+
+    const prompt =
+`SYSTEM:
+You are a helpful assistant.
+Answer the user's question using the supplied context.
+Do not invent information that is not supported by the context.
+
+CONTEXT:
+${context}
+
+USER QUESTION:
+${query}
+
+INSTRUCTION:
+Generate a concise answer based on the retrieved context.`;
+
+
+    document.getElementById("augmentedPrompt")
+        .textContent = prompt;
+
+
+    /* Simulated LLM response */
+
+    let response =
+        "I could not find enough relevant information in the retrieved context to answer that question.";
+
+    const lowerQuery = query.toLowerCase();
+
+    if (
+        lowerQuery.includes("deductible") &&
+        lowerQuery.includes("plan a")
+    ) {
+
+        response =
+            "The annual deductible for Plan A is $1,500.";
+
+    }
+
+    else if (
+        lowerQuery.includes("deductible") &&
+        lowerQuery.includes("plan b")
+    ) {
+
+        response =
+            "The annual deductible for Plan B is $2,500.";
+
+    }
+
+    else if (
+        lowerQuery.includes("copay") &&
+        lowerQuery.includes("plan a")
+    ) {
+
+        response =
+            "The primary care copay for Plan A is $30.";
+
+    }
+
+    else if (
+        lowerQuery.includes("copay") &&
+        lowerQuery.includes("plan b")
+    ) {
+
+        response =
+            "The primary care copay for Plan B is $20.";
+
+    }
+
+    else if (
+        lowerQuery.includes("claims") &&
+        lowerQuery.includes("process")
+    ) {
+
+        response =
+            "Claims are generally processed within 30 days.";
+
+    }
+
+    else if (
+        lowerQuery.includes("appeal")
+    ) {
+
+        response =
+            "Members can appeal denied claims within 180 days.";
+
+    }
+
+    else if (
+        lowerQuery.includes("generic")
+    ) {
+
+        response =
+            "Generic medications are covered with a $10 copay.";
+
+    }
+
+    else if (
+        lowerQuery.includes("brand")
+    ) {
+
+        response =
+            "Preferred brand medications have a $35 copay.";
+
+    }
+
+
+    document.getElementById("llmResponse")
+        .textContent = response;
+
+
+    /* Highlight the pipeline sequentially */
+
+    animatePipeline();
+
+}
+
+
+/* =========================================================
+   PIPELINE ANIMATION
+========================================================= */
+
+function animatePipeline() {
+
+    let step = 1;
+
+    const timer = setInterval(() => {
+
+        showStep(step);
+
+        step++;
+
+        if (step > 10) {
+            clearInterval(timer);
+        }
+
+    }, 350);
+
+}
+
+
+/* =========================================================
+   RESET
+========================================================= */
+
+function resetSimulator() {
+
+    document.getElementById("queryInput").value =
+        "What is the deductible for Plan A?";
+
+    document.getElementById("metricRetrieved")
+        .textContent = "0";
+
+    document.getElementById("metricSimilarity")
+        .textContent = "—";
+
+    document.getElementById("retrievalResults")
+        .innerHTML =
+        `<div class="chunk">
+            Run the RAG pipeline to see retrieval results.
+        </div>`;
+
+    document.getElementById("rerankResults")
+        .innerHTML = "";
+
+    document.getElementById("augmentedPrompt")
+        .textContent = "";
+
+    document.getElementById("llmResponse")
+        .textContent =
+        "Run the RAG pipeline to generate a response.";
+
+    document.getElementById("queryVector")
+        .innerHTML = "";
+
+    showStep(1);
+}
+
+
+/* =========================================================
+   INITIALIZE
+========================================================= */
+
+document.getElementById("queryInput")
+    .addEventListener("keydown", function(event) {
+
+        if (event.key === "Enter") {
+            runRAG();
+        }
+
+    });
+
+</script>
+
+</body>
+</html>
